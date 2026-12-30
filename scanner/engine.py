@@ -72,7 +72,8 @@ def raw(df, hsi):
     e10, e20, e50 = (ema(c, n).iloc[-1] for n in (10, 20, 50))
     prior_high, hi20 = h.iloc[-21:-1].max(), h.iloc[-20:].max()
     a = atr(df)
-    return dict(
+    adr = 100 * ((h / l).tail(cfg.ADR_WINDOW).mean() - 1)      # average daily range, % of price
+    return dict(adr=adr,
         close=px, chg=px / c.iloc[-2] - 1, ret5=px / c.iloc[-6] - 1, ret10=px / c.iloc[-11] - 1,
         ret20=px / c.iloc[-21] - 1, rs20=(px / c.iloc[-21] - 1) - (hsi.iloc[-1] / hsi.iloc[-21] - 1),
         ema10=e10, ema20=e20, ema50=e50, trend_n=int(px > e10) + int(px > e20) + int(e20 > e50),

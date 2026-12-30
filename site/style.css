@@ -25,6 +25,12 @@ h1{font-size:22px;margin:0;letter-spacing:-.01em}h2{font-size:18px;margin:0}p{ma
 .scan-btn.busy::after{content:"";position:absolute;inset:0;width:40%;background:linear-gradient(90deg,transparent,#fffc,transparent);animation:sweep .9s linear infinite}
 @keyframes sweep{from{left:-40%}to{left:100%}}
 .scan .muted{margin-top:14px}
+.opts{margin-top:18px}.opts .small{max-width:52ch;margin:8px auto 0}
+.toggle{font-family:inherit;font-size:14px;font-weight:600;color:var(--ink);background:none;border:1px solid #454b55;border-radius:999px;padding:9px 16px 9px 14px;cursor:pointer;display:inline-flex;align-items:center;gap:9px}
+.toggle::before{content:"";width:30px;height:16px;border-radius:8px;background:#2a2f37 radial-gradient(circle at 8px 8px,#c3c2b7 6px,transparent 6.5px);transition:.15s}
+.toggle[aria-pressed=true]{border-color:var(--amber);background:#241d0e}
+.toggle[aria-pressed=true]::before{background:var(--amber) radial-gradient(circle at 22px 8px,#17120a 6px,transparent 6.5px)}
+.toggle:hover{border-color:var(--mute)}.toggle[aria-pressed=true]:hover{border-color:var(--amber)}
 .funnel{list-style:none;margin:18px auto 0;padding:0;max-width:430px;text-align:left;font-size:14px}
 .funnel:empty{display:none}
 .funnel li{display:flex;justify-content:space-between;gap:12px;padding:6px 2px;border-bottom:1px solid var(--line);animation:in .25s}

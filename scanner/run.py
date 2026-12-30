@@ -111,7 +111,7 @@ def scan(uni, n_listed, bars, hsi, hsi_label, warnings, closed=frozenset()):
         good, warn = en.chips(r)
         s = dict(code=u["code"], tv=f"HKEX:{u['code']}", name=u["name"], long=u["long"], sector=u["sector"],
                  mcap=u["mcap"], close=r["close"], chg=r["chg"], ret5=r["ret5"], ret10=r["ret10"],
-                 rs20=r["rs20"], rsi=r["rsi"], rvol=r["rvol"], turnover=round(r["turnover"]),
+                 rs20=r["rs20"], adr_pct=round(r["adr"], 2), rsi=r["rsi"], rvol=r["rvol"], turnover=round(r["turnover"]),
                  pct={k: round(v, 1) for k, v in p.items()}, pen=round(pr + pe, 1),
                  score=round(en.score(p, pr + pe), 2), setup=tag)
         if tag:
@@ -126,7 +126,7 @@ def scan(uni, n_listed, bars, hsi, hsi_label, warnings, closed=frozenset()):
               ["Showing a setup", sum(1 for s in stocks if s["setup"])]]
     near = (str(asof.date() - timedelta(days=30)), str(asof.date() + timedelta(days=400)))
     return dict(asof=str(asof.date()), generated_at=datetime.now(prices.HKT).isoformat(timespec="seconds"),
-                rules=rules_id(), coverage=coverage, max_risk=cfg.MAX_RISK_PCT, event_window=cfg.EVENT_WINDOW,
+                rules=rules_id(), coverage=coverage, max_risk=cfg.MAX_RISK_PCT, adr_min=cfg.ADR_MIN_PCT, event_window=cfg.EVENT_WINDOW,
                 eod_ready=list(cfg.EOD_READY), closed_days=sorted(d for d in closed if near[0] <= d <= near[1]),
                 regime=reg, funnel=funnel, rejected=dict(fails), weights=cfg.WEIGHTS, labels=cfg.LABELS,
                 picks=cfg.PICKS, breadth_rules=[cfg.BREADTH_ON, cfg.BREADTH_OFF], hsi_ma_days=cfg.HSI_MA,

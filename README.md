@@ -5,7 +5,7 @@ A free public page that ranks Hong Kong Main Board stocks for long-only swing tr
 GitHub Actions runs the Python scan on weekday evenings (first try 17:47 HKT, with later retries) and writes `site/data/latest.json`. The page in `site/` is plain
 HTML, CSS and JavaScript on GitHub Pages. The SCAN button loads that file. It does not fetch live prices.
 
-To put it online, follow [DEPLOY.md](DEPLOY.md).
+**New to the code? Read [START_HERE.md](START_HERE.md) first.** To put it online, follow [DEPLOY.md](DEPLOY.md).
 
 **Not investment advice. This model has not been backtested.** An earlier backtest of a related 10-day Hong Kong momentum model
 (`hkswing`, a separate project) found no edge after costs, so treat the picks as a list to research.
@@ -23,6 +23,7 @@ republishes by itself.
 | Change stops and targets | `STOP_ATR`, `SWING_LOW_SESSIONS`, `TARGET_R` |
 | Show more or fewer picks | `PICKS` |
 | Allow wider or tighter stops | `MAX_RISK_PCT` |
+| Change the page's "Faster movers only" button | `ADR_MIN_PCT`, `ADR_WINDOW` |
 | Flag results further ahead | `EVENT_WINDOW` |
 | Record an exceptional market closure | `EXTRA_CLOSED` |
 | Change the regime rules | `HSI_MA`, `BREADTH_ON`, `BREADTH_OFF` |
@@ -70,6 +71,11 @@ Only stocks with a setup appear as picks. The first match wins.
 top of the entry zone, so a worse fill than that breaks the 2R. Prices are rounded to HKEX tick sizes.
 
 **Order:** "Buy above X" means do nothing unless price breaks up to X. "Buy X – Y" is a zone around the current price.
+
+**Faster movers button:** below SCAN there is an optional switch, "ADR > 4%". ADR is the average daily range: the average of each
+day's high divided by its low, minus 1, over 20 sessions. It is a rough measure of how much a stock typically moves in a day.
+Switched off (the default), nothing changes. Switched on, only stocks with an ADR of 4% or more are counted, ranked and shown, and the
+scan animation adds a step for it. Faster stocks usually have wider stops, so more of them may be left out by the wide-stop limit.
 
 **Wide stops:** a setup whose stop is more than 10% below the entry is not shown as a pick. The page names the ones it left out.
 

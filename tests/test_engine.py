@@ -138,6 +138,21 @@ def test_missing_index_day_is_filled_but_never_overwritten():
     assert out.tolist() == [10.0, 11.0, 1.0, 12.0] and out.index.is_monotonic_increasing
 
 
+def test_adr_is_average_daily_range_in_percent():
+    df = bars(n=60)
+    df["high"], df["low"], df["close"] = 105.0, 100.0, 102.0         # every day's high is 5% above its low
+    r = en.raw(df, df["close"])
+    assert r["adr"] == pytest.approx(5.0)
+    df.iloc[-1, df.columns.get_loc("high")] = 110.0                   # one wider day among 20 lifts the average
+    assert en.raw(df, df["close"])["adr"] == pytest.approx(5.0 + (110 / 100 - 105 / 100) * 100 / 20, abs=0.01)
+
+
+def test_scan_reports_adr_for_every_stock():
+    uni, b, hsi = world()
+    out = run.scan(uni, 1, b, hsi, "HSI", [])
+    assert all(s["adr_pct"] > 0 for s in out["stocks"]) and out["adr_min"] == cfg.ADR_MIN_PCT
+
+
 HK = prices.HKT
 XMAS = {"2026-12-25"}
 

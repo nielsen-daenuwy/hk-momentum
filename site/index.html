@@ -24,6 +24,10 @@
 
   <section class="scan" id="scan">
     <button id="scanBtn" class="scan-btn" type="button">SCAN</button>
+    <div class="opts">
+      <button id="adrBtn" class="toggle" type="button" aria-pressed="false" aria-describedby="adrHelp" hidden>Faster movers only: ADR &gt; 4%</button>
+      <p class="small muted" id="adrHelp" hidden>ADR is the average daily range: the typical gap between a day's high and low, as a % of price, over 20 days. Switch it on before scanning to skip slow-moving stocks.</p>
+    </div>
     <p class="muted" id="scanHint">Filters and ranks every liquid Main Board stock on the latest close.</p>
     <ol class="funnel" id="funnel" aria-live="polite"></ol>
   </section>

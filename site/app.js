@@ -4,6 +4,7 @@ const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
 const NS = "http://www.w3.org/2000/svg";
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let fast = false;
 let data = null, weights = {}, penalty = 100, sector = null, scanned = false, shown = [];
 
 const pct = (x, d = 1) => x == null ? "n/a" : (x > 0 ? "+" : "") + (x * 100).toFixed(d) + "%";
@@ -31,6 +32,9 @@ async function load() {
     data = a.value;
     if (!Object.keys(weights).length) { weights = { ...data.weights }; sliders(); }
     header(b.status === "fulfilled" ? b.value : null);
+    const has = data.stocks.some((s) => s.adr_pct != null);       // older data files have no ADR
+    $("adrBtn").hidden = $("adrHelp").hidden = !has;
+    $("adrBtn").textContent = `Faster movers only: ADR > ${adrMin()}%`;
     return true;
   }
   return false;
@@ -50,6 +54,8 @@ function freshness() {
   for (; iso(d) > data.asof && missing < 60; back(d)) if (open(d)) missing++;
   return { expected, missing, today: iso(hk) };
 }
+const adrMin = () => data.adr_min ?? 4;
+const adrOk = (s) => s.adr_pct != null && s.adr_pct >= adrMin();
 const wideStop = (s) => s.plan.risk_pct > (data.max_risk ?? 10);
 const breakAbove = (s) => (s.plan.order ?? (s.plan.entry_lo > s.close ? "above" : "between")) === "above";
 function notice(text, err) { $("notices").append(el("div", "notice" + (err ? " err" : ""), text)); }
@@ -93,20 +99,21 @@ function score(s) {
 function render() {
   const all = data.stocks.map((s) => ({ ...s, score: score(s) })).sort((a, b) => b.score - a.score);
   const limit = data.picks[data.regime.label] || 15;
-  const setups = all.filter((s) => s.setup);
+  const pool = fast ? all.filter(adrOk) : all;
+  const setups = pool.filter((s) => s.setup);
   const picks = setups.filter((s) => !wideStop(s)).slice(0, limit).map((s, i) => ({ ...s, rank: i + 1 }));
   const floor = picks.length ? picks[picks.length - 1].score : 0;
   const hidden = setups.filter((s) => wideStop(s) && (picks.length < limit || s.score >= floor));
-  heat(all, picks);
+  heat(pool, picks);
   shown = sector ? picks.filter((s) => s.sector === sector) : picks;
   $("hPicks").textContent = data.regime.label === "Risk-Off" ? `Top ${picks.length} picks (reduced: Risk-Off)` : `Top ${picks.length} picks`;
-  $("pickNote").textContent = `From ${data.stocks.length} liquid stocks, ${setups.length} with a valid setup.` + (sector ? ` Showing ${sector} only.` : "");
+  $("pickNote").textContent = `From ${pool.length} liquid stocks${fast ? ` with ADR of ${adrMin()}% or more` : ""}, ${setups.length} with a valid setup.` + (sector ? ` Showing ${sector} only.` : "");
   $("hiddenNote").hidden = !hidden.length;
   $("hiddenNote").textContent = `Left out, stop wider than ${data.max_risk ?? 10}%: ${hidden.map((s) => `${s.name} (${s.plan.risk_pct}%)`).join(", ")}.`;
   $("rows").replaceChildren(...shown.flatMap(row));
   const e = $("empty");
   e.hidden = shown.length > 0;
-  e.textContent = sector && picks.length ? `None of the current picks are in ${sector}. Select the sector again to clear the filter.` : "No stock shows a valid setup today.";
+  e.textContent = sector && picks.length ? `None of the current picks are in ${sector}. Select the sector again to clear the filter.` : fast ? `No fast-moving stock shows a valid setup today. Switch off the ADR button to see slower ones.` : "No stock shows a valid setup today.";
   $("table").hidden = !shown.length;
   $("csv").disabled = !shown.length;
 }
@@ -170,6 +177,7 @@ function row(s) {
   const blank = el("td"), cell = el("td"); cell.colSpan = 9;
   const chips = el("div", "chips");
   s.chips.forEach((x) => chips.append(el("span", "chip", x)));
+  if (s.adr_pct != null) chips.append(el("span", "chip", `ADR ${s.adr_pct.toFixed(1)}%`));
   s.warn.forEach((x) => chips.append(el("span", "chip w", "⚠ " + x)));
   chips.append(el("span", "small muted", p.note));
   const news = el("a", "small news", "News ↗");
@@ -198,11 +206,11 @@ $("reset").onclick = () => { weights = { ...data.weights }; penalty = 100; slide
 
 $("csv").onclick = () => {
   const head = ["rank", "ticker", "name", "sector", "score", "setup", "close", "change_pct", "order", "entry_low", "entry_high", "stop", "stop_basis",
-    "target_2R", "hold", "ret5_pct", "ret10_pct", "rs20_vs_hsi_pct", "rsi14", "rel_volume", "avg_turnover_hkd", "reasons", "warnings", "results_date", "prices_as_of"];
+    "target_2R", "hold", "ret5_pct", "ret10_pct", "rs20_vs_hsi_pct", "rsi14", "adr_pct", "rel_volume", "avg_turnover_hkd", "reasons", "warnings", "results_date", "prices_as_of"];
   const q = (v) => { let t = String(v ?? ""); if (typeof v === "string" && /^[=+\-@]/.test(t)) t = "'" + t; return /[",\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
   const n = (x, m = 1, d = 2) => x == null ? "" : +(x * m).toFixed(d);
   const lines = shown.map((s) => [s.rank, s.tv, s.name, s.sector, n(s.score), s.setup, n(s.close, 1, 3), n(s.chg, 100), breakAbove(s) ? "buy above" : "buy between", s.plan.entry_lo, s.plan.entry_hi,
-    s.plan.stop, s.plan.stop_basis, s.plan.target, s.plan.hold, n(s.ret5, 100), n(s.ret10, 100), n(s.rs20, 100), n(s.rsi), n(s.rvol),
+    s.plan.stop, s.plan.stop_basis, s.plan.target, s.plan.hold, n(s.ret5, 100), n(s.ret10, 100), n(s.rs20, 100), n(s.rsi), n(s.adr_pct), n(s.rvol),
     s.turnover, s.chips.join("; "), s.warn.join("; "), s.results ?? "", data.asof].map(q).join(","));
   const url = URL.createObjectURL(new Blob(["﻿" + [head.join(","), ...lines].join("\r\n")], { type: "text/csv" }));
   const a = el("a"); a.href = url; a.download = `hk-momentum-${data.asof}.csv`; document.body.append(a); a.click(); a.remove();
@@ -220,7 +228,9 @@ async function scan() {
     $("updated").textContent = "No data loaded";
   } else {
     if (!ok) notice("Could not refresh, so this is the copy loaded earlier.");
-    for (const [label, n] of data.funnel) {
+    const steps = data.funnel.slice();
+    if (fast) steps.push([`Average daily range at least ${adrMin()}%`, data.stocks.filter(adrOk).length]);
+    for (const [label, n] of steps) {
       const li = el("li"); li.append(el("span", "", label), el("b", "", n.toLocaleString("en-US"))); f.append(li);
       await wait(420);
     }
@@ -230,6 +240,11 @@ async function scan() {
   }
   b.disabled = false; b.classList.remove("busy"); b.textContent = scanned ? "SCAN AGAIN" : "SCAN";
 }
+$("adrBtn").onclick = () => {
+  fast = !fast;
+  $("adrBtn").setAttribute("aria-pressed", String(fast));
+  if (scanned) render();
+};
 $("scanBtn").onclick = () => scan().catch((e) => {
   console.error(e); notice("Something went wrong while showing the results. Reload the page and try again.", true);
   const b = $("scanBtn"); b.disabled = false; b.classList.remove("busy"); b.textContent = "SCAN";
