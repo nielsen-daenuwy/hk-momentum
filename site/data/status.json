@@ -1,1 +1,1 @@
-{"ok":true,"checked_at":"2026-12-31T11:44:35+08:00","expected":"2026-12-30","message":"ok"}
+{"ok":false,"checked_at":"2027-01-01T01:43:48+08:00","message":"prices only reach 2026-12-30 but the 2026-12-31 session has closed"}
